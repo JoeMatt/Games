@@ -19,6 +19,7 @@ try {
     & $installer -ScoopDir $env:SCOOP -ScoopGlobalDir $env:SCOOP_GLOBAL -ScoopCacheDir $env:SCOOP_CACHE -RunAsAdmin
     $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
     Assert (Test-Path $scoop) 'Scoop installed in isolated root'
+    & $scoop config last_update (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss.fffffffK')
     $bucket = Join-Path $env:SCOOP 'buckets\vj-qualification\bucket'
     New-Item $bucket -ItemType Directory -Force | Out-Null
     $latest = Get-Content $ManifestPath -Raw | ConvertFrom-Json
@@ -35,7 +36,7 @@ try {
     $exe = Join-Path $current 'virtualjaguar.exe'
     Assert (Test-Path (Join-Path $current 'portable.txt')) '3.15.0 portable install'
     Assert (Test-Path $exe) 'Executable present'
-    $info = Get-Content (Join-Path $current 'manifest.json') -Raw | ConvertFrom-Json
+    $info = Get-Content (Join-Path $current 'scoop-manifest.json') -Raw | ConvertFrom-Json
     Assert ($info.version -eq '3.15.0') 'Installed 3.15.0'
     $bytes = [IO.File]::ReadAllBytes($exe)
     $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
@@ -62,7 +63,7 @@ try {
     $saveHash = (Get-FileHash $sentinel).Hash
     Copy-Item $ManifestPath $bucketManifest -Force
     & $scoop update virtualjaguar
-    $info = Get-Content (Join-Path $current 'manifest.json') -Raw | ConvertFrom-Json
+    $info = Get-Content (Join-Path $current 'scoop-manifest.json') -Raw | ConvertFrom-Json
     Assert ($info.version -eq $latest.version) 'Upgraded to 3.16.0'
     Assert ((Get-FileHash $settings).Hash -eq $configHash) 'Settings preserved across upgrade'
     Assert ((Get-FileHash $sentinel).Hash -eq $saveHash) 'Save preserved across upgrade'
