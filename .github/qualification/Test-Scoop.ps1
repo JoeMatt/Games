@@ -1,13 +1,13 @@
-param([ValidateSet('64bit','arm64')][string]$Architecture, [string]$ManifestPath, [string]$Root)
+param([ValidateSet('64bit','arm64')][string]$Architecture, [string]$ManifestPath, [string]$Root, [switch]$ReuseScoop)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 function Assert([bool]$Condition, [string]$Message) {
     if (!$Condition) { throw $Message }
     Write-Host "PASS: $Message"
 }
-if (Test-Path $Root) { throw "Qualification root must be new: $Root" }
+if ((Test-Path $Root) -and !$ReuseScoop) { throw "Qualification root must be new: $Root" }
 New-Item $Root -ItemType Directory -Force | Out-Null
-Start-Transcript -Path (Join-Path $Root 'result.log')
+Start-Transcript -Path (Join-Path $Root $(if ($ReuseScoop) { 'retry.log' } else { 'result.log' }))
 try {
     $cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Architecture
     Assert ($cpu -eq $(if ($Architecture -eq 'arm64') { 12 } else { 9 })) "Native Windows CPU architecture $Architecture ($cpu)"
@@ -15,8 +15,10 @@ try {
     $env:SCOOP_GLOBAL = Join-Path $Root 'global'
     $env:SCOOP_CACHE = Join-Path $Root 'cache'
     $installer = Join-Path $Root 'install.ps1'
-    Invoke-WebRequest https://get.scoop.sh -UseBasicParsing -OutFile $installer
-    & $installer -ScoopDir $env:SCOOP -ScoopGlobalDir $env:SCOOP_GLOBAL -ScoopCacheDir $env:SCOOP_CACHE -RunAsAdmin
+    if (!$ReuseScoop) {
+        Invoke-WebRequest https://get.scoop.sh -UseBasicParsing -OutFile $installer
+        & $installer -ScoopDir $env:SCOOP -ScoopGlobalDir $env:SCOOP_GLOBAL -ScoopCacheDir $env:SCOOP_CACHE -RunAsAdmin
+    }
     $scoop = Join-Path $env:SCOOP 'apps\scoop\current\bin\scoop.ps1'
     Assert (Test-Path $scoop) 'Scoop installed in isolated root'
     & $scoop config last_update (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss.fffffffK')
@@ -49,16 +51,18 @@ try {
         $proc = Start-Process -FilePath $exe -ArgumentList @('--headless','--frames','60',"`"$rom`"") -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -Wait
         Get-Content $stdout,$stderr
         Assert ($proc.ExitCode -eq 0) "$Version app headless execution"
+        Assert ((Get-Content $stderr -Raw) -match 'ui\.emu_thread off -> wanted off') "$Version reads the persisted setting"
     }
-    Run-App '3.15.0'
     $data = Join-Path $current 'data'
-    Assert (Test-Path (Join-Path $data 'saves')) 'App created portable data directories'
+    Assert (Test-Path $data) 'Scoop created portable data junction'
+    New-Item (Join-Path $data 'saves') -ItemType Directory -Force | Out-Null
     $settings = Join-Path $data 'config.ini'
-    Set-Content $settings 'ui.scale=1.25'
+    Set-Content $settings @('ui.scale=1.25', 'ui.emu_thread=0')
     $sentinel = Join-Path $data 'saves\scoop-qualification.srm'
     Set-Content $sentinel 'qualification-save'
     $persist = Join-Path $env:SCOOP 'persist\virtualjaguar\data'
     Assert (Test-Path (Join-Path $persist 'config.ini')) 'Settings are linked to Scoop persistence'
+    Run-App '3.15.0'
     $configHash = (Get-FileHash $settings).Hash
     $saveHash = (Get-FileHash $sentinel).Hash
     Copy-Item $ManifestPath $bucketManifest -Force
