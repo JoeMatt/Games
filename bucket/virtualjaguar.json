@@ -1,0 +1,41 @@
+{
+    "version": "3.16.0",
+    "description": "Atari Jaguar and Jaguar CD emulator",
+    "homepage": "https://virtualjaguar.org/",
+    "license": "GPL-3.0-only",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/libretro/virtualjaguar-libretro/releases/download/v3.16.0/VirtualJaguar-3.16.0-windows-x64.zip",
+            "hash": "34d07077dc29d4d02d93a62140d5bbb593eeabfcc00574fd41cef0aa0a2c06e7"
+        },
+        "arm64": {
+            "url": "https://github.com/libretro/virtualjaguar-libretro/releases/download/v3.16.0/VirtualJaguar-3.16.0-windows-arm64.zip",
+            "hash": "a8887950001351a3346d0a20989cfd10ce65c8994d42cd5d0902b2430fe7b0a9"
+        }
+    },
+    "extract_dir": "VirtualJaguar",
+    "bin": "virtualjaguar.exe",
+    "shortcuts": [
+        [
+            "virtualjaguar.exe",
+            "Virtual Jaguar"
+        ]
+    ],
+    "persist": "data",
+    "checkver": {
+        "github": "https://github.com/libretro/virtualjaguar-libretro"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/libretro/virtualjaguar-libretro/releases/download/v$version/VirtualJaguar-$version-windows-x64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/libretro/virtualjaguar-libretro/releases/download/v$version/VirtualJaguar-$version-windows-arm64.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
+    }
+}
