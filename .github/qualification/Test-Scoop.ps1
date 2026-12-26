@@ -48,7 +48,7 @@ try {
     function Run-App([string]$Version) {
         $stdout = Join-Path $Root "$Version.stdout.txt"
         $stderr = Join-Path $Root "$Version.stderr.txt"
-        $proc = Start-Process -FilePath $exe -ArgumentList @('--headless','--frames','60',"`"$rom`"") -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -Wait
+        $proc = Start-Process -FilePath $exe -ArgumentList @('--headless','--data-dir',"`"$data`"",'--frames','60',"`"$rom`"") -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru -Wait
         Get-Content $stdout,$stderr
         Assert ($proc.ExitCode -eq 0) "$Version app headless execution"
         Assert ((Get-Content $stderr -Raw) -match 'ui\.emu_thread off -> wanted off') "$Version reads the persisted setting"
