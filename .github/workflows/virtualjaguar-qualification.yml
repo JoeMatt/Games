@@ -1,0 +1,31 @@
+name: Virtual Jaguar Scoop qualification
+on:
+  push:
+    branches: [virtualjaguar-scoop-qualification]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: 64bit
+          - os: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test Scoop lifecycle
+        shell: pwsh
+        run: ./.github/qualification/Test-Scoop.ps1 -Architecture '${{ matrix.arch }}' -ManifestPath (Resolve-Path bucket/virtualjaguar.json).Path -Root (Join-Path $env:RUNNER_TEMP 'vj-scoop-qualification')
+      - name: Upload qualification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scoop-${{ matrix.arch }}-logs
+          path: |
+            ${{ runner.temp }}/vj-scoop-qualification/*.log
+            ${{ runner.temp }}/vj-scoop-qualification/*.txt
